@@ -4,15 +4,18 @@ on:
   - push
 env:
   NODE_ENV: ci
+
+defaults:
+  run:
+    working-directory: ./packages/contracts
+
 jobs:
   build:
-    defaults:
-      run:
-        working-directory: ./packages/contracts
-    runs-on: ubuntu-latest
     strategy:
       matrix:
+        os: [ubuntu-latest]
         node-version: [16.x]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v3
@@ -34,10 +37,12 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
-      - name: Install node dependencies
-        run: pnpm install
-      - name: Run build step (compile contracts, generate types, etc.)
-        run: pnpm build
+      - name: Install Foundry
+        uses: onbjerg/foundry-toolchain@v1
+        with:
+          version: nightly
+      - run: pnpm install
+      - run: pnpm build
       - name: Outdated files detected, run `pnpm build` and commit them
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
@@ -45,14 +50,13 @@ jobs:
             git --no-pager diff
             exit 1
           fi
+
   test:
-    defaults:
-      run:
-        working-directory: ./packages/contracts
-    runs-on: ubuntu-latest
     strategy:
       matrix:
+        os: [ubuntu-latest]
         node-version: [16.x]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v3
@@ -74,7 +78,9 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'pnpm'
-      - name: Install node dependencies
-        run: pnpm install
-      - name: Run tests
-        run: pnpm test
+      - name: Install Foundry
+        uses: onbjerg/foundry-toolchain@v1
+        with:
+          version: nightly
+      - run: pnpm install
+      - run: pnpm test
